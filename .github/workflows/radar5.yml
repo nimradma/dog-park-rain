@@ -1,0 +1,25 @@
+name: radar-archive-5min
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: radar-archive
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update radar archive
+        run: |
+          pip install -q pillow
+          REMOTE="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git clone -q --depth 1 --branch radar-data "$REMOTE" data || mkdir data
+          cd data
+          python3 ../archive.py
+          rm -rf .git
+          git init -q -b radar-data
+          git add -A
+          git -c user.name="radar-archive" -c user.email="radar-archive@users.noreply.github.com" commit -q -m "radar archive"
+          git push -q -f "$REMOTE" radar-data
